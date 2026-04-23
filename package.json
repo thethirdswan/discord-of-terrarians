@@ -1,5 +1,5 @@
 {
-  "name": "discord-to-terraria",
+  "name": "discord-of-terrarians",
   "version": "1.0.50",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
@@ -7,7 +7,7 @@
   },
   "dependencies": {
     "bun-pty": "^0.4.8",
-    "discord.js": "^14.25.1"
+    "discord.js": "^14.26.3"
   },
   "devDependencies": {
     "bun-types": "latest"

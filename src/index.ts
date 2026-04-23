@@ -1,5 +1,5 @@
 import { spawn } from "bun-pty";
-import { Client, GatewayIntentBits } from "discord.js";
+import { Client, GatewayIntentBits, WebhookClient } from "discord.js";
 import Database from "bun:sqlite";
 
 const client = new Client({
@@ -24,7 +24,7 @@ client.on('messageCreate', (message) => {
     if (message.webhookId) return;
     // Checks if the message's channel ID is equal to the env variable
     if (message.channel.id === process.env.TARGET_CHANNEL) {
-      server.write(`say [Discord] <${message.author.displayName}> ${message.content}`)
+      server.write(`say [Discord] <${message.author.displayName}> ${message.content}\n`)
     }
   
 } catch (e) {
@@ -55,7 +55,7 @@ server.onExit((data) => {
 })
 
 // Gets called on server's output, param "data" is the output
-server.onData((data) => {
+server.onData(async (data) => {
   // This next console.log is very important!!! DO NOT DELETE
   console.log(data)
   const latest_message : String = data.toString()
@@ -63,22 +63,29 @@ server.onData((data) => {
   const username = latest_message.match(/(?!<).+(?=>)/)
   const messageContent = latest_message.match(/(?<=<.+>\s).+/)
   let image = ""
+  // Creates a webhook client from the Discord Webhook URL
+  const webhookClient = new WebhookClient({ url: process.env.WEBHOOK_URL as string });
   // Each fetch goes to the Terraria to Discord server that is live
   // The bodies in fetch requests corresponds to the content needed in the /send-to-discord route in the T2D server.
   try {
     // For system info that a player has joined or left
     if (latest_message.match(/\w+( has (joined|left)\.)/)) {
-    fetch(process.env.T2D_LINK + "/send-to-discord", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        "messageContent": "> " + latest_message,
-        "username": "Server Info",
-        "image": process.env.SYSTEM_IMAGE
-      })
-    })
+    // fetch(process.env.T2D_LINK + "/send-to-discord", {
+    //   method: "POST",
+    //   headers: {
+    //     "Content-Type": "application/json",
+    //   },
+    //   body: JSON.stringify({
+    //     "messageContent": "> " + latest_message,
+    //     "username": "Server Info",
+    //     "image": process.env.SYSTEM_IMAGE
+    //   })
+    // })
+    await webhookClient.send({
+            content: "> " + latest_message,
+            username: "Server Info",
+            avatarURL: process.env.SYSTEM_IMAGE
+          })
     // For messages sent by in-game players, however messages by the server is filtered
     } else if (latest_message.match(/(<.+>) .+/)) {
       if (latest_message.match(/(<Server>) .+/)) return;
@@ -89,30 +96,41 @@ server.onData((data) => {
       } else {
         image = user[0].imageurl
       }
-      fetch(process.env.T2D_LINK + "/send-to-discord", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        "messageContent": messageContent![0],
-        "username": username![0],
-        "image": image
-      })
-    })
+  //     fetch(process.env.T2D_LINK + "/send-to-discord", {
+  //     method: "POST",
+  //     headers: {
+  //       "Content-Type": "application/json",
+  //     },
+  //     body: JSON.stringify({
+  //       "messageContent": messageContent![0],
+  //       "username": username![0],
+  //       "image": image
+  //     })
+  //   }
+  // )
+          await webhookClient.send({
+            content: messageContent![0],
+            username: username![0],
+            avatarURL: image
+          })
     // For the "Server started" announcement
     } else if (latest_message.match(/Server started/)) {
-      fetch(process.env.T2D_LINK + "/send-to-discord", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        "messageContent": "> " + latest_message,
-        "username": "Server Info",
-        "image": process.env.SYSTEM_IMAGE
-      })
-    })
+    //   fetch(process.env.T2D_LINK + "/send-to-discord", {
+    //   method: "POST",
+    //   headers: {
+    //     "Content-Type": "application/json",
+    //   },
+    //   body: JSON.stringify({
+    //     "messageContent": "> " + latest_message,
+    //     "username": "Server Info",
+    //     "image": process.env.SYSTEM_IMAGE
+    //   })
+    // })
+    await webhookClient.send({
+            content: "> " + latest_message,
+            username: "Server Info",
+            avatarURL: process.env.SYSTEM_IMAGE
+          })
     }
   } catch (e) {
     console.log("error happened on sending message to discord :( " + e)
